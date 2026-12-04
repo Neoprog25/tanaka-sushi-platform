@@ -1,0 +1,376 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── ENUMS ───────────────────────────────────────────────
+
+enum Role {
+  CUSTOMER
+  WORKER
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  DELIVERING
+  DELIVERED
+  CANCELLED
+}
+
+enum DeliveryType {
+  DELIVERY
+  PICKUP
+}
+
+enum PaymentMethod {
+  CLICK
+  PAYME
+  CARD
+  CASH
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+enum DiscountType {
+  PERCENT
+  AMOUNT
+}
+
+enum PromotionType {
+  PERCENT
+  FREE_ITEM
+  INFO
+}
+
+enum PromotionTheme {
+  YELLOW
+  TEAL
+  PURPLE
+  RED
+  GREEN
+}
+
+enum Permission {
+  VIEW_ORDERS
+  UPDATE_ORDER_STATUS
+  CREATE_PRODUCT
+  EDIT_PRODUCT
+  UPDATE_PRICE
+  UPLOAD_IMAGE
+  DELETE_PRODUCT
+  MANAGE_PROMOS
+  MANAGE_BANNERS
+}
+
+// ─── NEXTAUTH ─────────────────────────────────────────────
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// ─── USERS ────────────────────────────────────────────────
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  phone         String?   @unique
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  passwordHash  String?
+  telegramId    String?   @unique
+  role          Role      @default(CUSTOMER)
+  isActive      Boolean   @default(true)
+  branchId      String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  branch            Branch?          @relation(fields: [branchId], references: [id])
+  accounts          Account[]
+  sessions          Session[]
+  orders            Order[]
+  permissions       UserPermission[]
+  promotionsCreated Promotion[]
+  bannersCreated    Banner[]
+
+  @@map("users")
+}
+
+// ─── BRANCHES ─────────────────────────────────────────────
+
+model Branch {
+  id               String   @id @default(cuid())
+  nameUz           String
+  nameRu           String
+  address          String
+  phone            String
+  latitude         Float
+  longitude        Float
+  deliveryRadiusKm Float    @default(5)
+  openTime         String   @default("11:00")
+  closeTime        String   @default("03:00")
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  workers             User[]
+  orders              Order[]
+  productAvailability ProductAvailability[]
+
+  @@map("branches")
+}
+
+// ─── CATEGORIES ───────────────────────────────────────────
+
+model Category {
+  id        String   @id @default(cuid())
+  nameUz    String
+  nameRu    String
+  iconUrl   String?
+  sortOrder Int      @default(0)
+  isVisible Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products Product[]
+
+  @@map("categories")
+}
+
+// ─── PRODUCTS ─────────────────────────────────────────────
+
+model Product {
+  id             String   @id @default(cuid())
+  nameUz         String
+  nameRu         String
+  descriptionUz  String?
+  descriptionRu  String?
+  price          Int
+  quantityPerSet Int      @default(8)
+  imageUrl       String?
+  isDeleted      Boolean  @default(false)
+  categoryId     String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  category     Category              @relation(fields: [categoryId], references: [id])
+  availability ProductAvailability[]
+  orderItems   OrderItem[]
+
+  @@map("products")
+}
+
+model ProductAvailability {
+  id          String  @id @default(cuid())
+  productId   String
+  branchId    String
+  isAvailable Boolean @default(true)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  branch  Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, branchId])
+  @@map("product_availability")
+}
+
+// ─── ORDERS ───────────────────────────────────────────────
+
+model Order {
+  id              String        @id @default(cuid())
+  userId          String
+  branchId        String
+  status          OrderStatus   @default(PENDING)
+  deliveryType    DeliveryType
+  deliveryAddress String?
+  paymentMethod   PaymentMethod
+  promoCodeId     String?
+  subtotal        Int
+  discountAmount  Int           @default(0)
+  totalAmount     Int
+  note            String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  user          User                 @relation(fields: [userId], references: [id])
+  branch        Branch               @relation(fields: [branchId], references: [id])
+  promoCode     PromoCode?           @relation(fields: [promoCodeId], references: [id])
+  items         OrderItem[]
+  statusHistory OrderStatusHistory[]
+  payment       Payment?
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id           String @id @default(cuid())
+  orderId      String
+  productId    String
+  quantity     Int
+  priceAtOrder Int
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@map("order_items")
+}
+
+model OrderStatusHistory {
+  id        String      @id @default(cuid())
+  orderId   String
+  status    OrderStatus
+  createdAt DateTime    @default(now())
+  note      String?
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("order_status_history")
+}
+
+// ─── PAYMENTS ─────────────────────────────────────────────
+
+model Payment {
+  id            String        @id @default(cuid())
+  orderId       String        @unique
+  method        PaymentMethod
+  status        PaymentStatus @default(PENDING)
+  amount        Int
+  transactionId String?
+  providerData  Json?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
+
+// ─── PROMO CODES ──────────────────────────────────────────
+
+model PromoCode {
+  id             String       @id @default(cuid())
+  code           String       @unique
+  discountType   DiscountType
+  discountValue  Float
+  minOrderAmount Int?
+  maxUses        Int?
+  usedCount      Int          @default(0)
+  expiresAt      DateTime?
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  orders Order[]
+
+  @@map("promo_codes")
+}
+
+// ─── PROMOTIONS ───────────────────────────────────────────
+
+model Promotion {
+  id            String         @id @default(cuid())
+  titleUz       String
+  titleRu       String
+  descriptionUz String?
+  descriptionRu String?
+  type          PromotionType
+  value         String?
+  icon          String?
+  colorTheme    PromotionTheme @default(YELLOW)
+  isActive      Boolean        @default(true)
+  sortOrder     Int            @default(0)
+  startsAt      DateTime?
+  endsAt        DateTime?
+  createdById   String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  createdBy User? @relation(fields: [createdById], references: [id])
+
+  @@map("promotions")
+}
+
+// ─── BANNERS ──────────────────────────────────────────────
+
+model Banner {
+  id          String    @id @default(cuid())
+  imageUrl    String
+  titleUz     String?
+  titleRu     String?
+  subtitleUz  String?
+  subtitleRu  String?
+  ctaLink     String?
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+  startsAt    DateTime?
+  endsAt      DateTime?
+  createdById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  createdBy User? @relation(fields: [createdById], references: [id])
+
+  @@map("banners")
+}
+
+// ─── USER PERMISSIONS ─────────────────────────────────────
+
+model UserPermission {
+  id         String     @id @default(cuid())
+  userId     String
+  permission Permission
+  grantedBy  String?
+  createdAt  DateTime   @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, permission])
+  @@map("user_permissions")
+}

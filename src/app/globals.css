@@ -1,0 +1,156 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* ── Accessibility ── */
+
+  /* Visible keyboard focus ring (WCAG 2.4.7) */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible,
+  [role="button"]:focus-visible {
+    outline: 2px solid #ffd700;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Skip-to-content link — off-screen until focused */
+  .skip-link {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 100;
+    transform: translateY(-200%);
+    background: #ffd700;
+    color: #111111;
+    font-weight: 700;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    transition: transform 0.15s ease;
+  }
+  .skip-link:focus {
+    transform: translateY(0);
+  }
+}
+
+@layer base {
+  /* ── Tanaka dark theme (default) ── */
+  :root {
+    --background:           oklch(0.09 0 0);
+    --foreground:           oklch(0.95 0 0);
+
+    --card:                 oklch(0.13 0 0);
+    --card-foreground:      oklch(0.95 0 0);
+
+    --popover:              oklch(0.13 0 0);
+    --popover-foreground:   oklch(0.95 0 0);
+
+    --primary:              oklch(0.879 0.189 91.9);
+    --primary-foreground:   oklch(0.09 0 0);
+
+    --secondary:            oklch(0.17 0 0);
+    --secondary-foreground: oklch(0.95 0 0);
+
+    --muted:                oklch(0.17 0 0);
+    --muted-foreground:     oklch(0.55 0 0);
+
+    --accent:               oklch(0.879 0.189 91.9);
+    --accent-foreground:    oklch(0.09 0 0);
+
+    --destructive:          oklch(0.65 0.22 25);
+    --destructive-foreground: oklch(0.95 0 0);
+
+    --border:               oklch(1 0 0 / 8%);
+    --input:                oklch(1 0 0 / 6%);
+    --ring:                 oklch(0.879 0.189 91.9);
+
+    --radius:               0.75rem;
+
+    --sidebar:              oklch(0.11 0 0);
+    --sidebar-foreground:   oklch(0.95 0 0);
+    --sidebar-border:       oklch(1 0 0 / 8%);
+
+    /* Semantic surface tokens used by custom (non-shadcn) components */
+    --bg-primary:    #111111;
+    --bg-surface:    #1A1A1A;
+    --bg-card:       #1A1A1A;
+    --text-primary:  #FFFFFF;
+    --text-secondary:#9A9A9A;
+    --nav-bg:        rgba(17, 17, 17, 0.95);
+
+    /* Admin / worker panel surfaces */
+    --panel-bg:      #0D0D0D;
+    --sidebar-bg:    #111111;
+    --panel-hover:   rgba(255, 255, 255, 0.05);
+  }
+
+  /* ── Tanaka light theme ── */
+  html.light {
+    color-scheme: light;
+
+    --background:           #FFFEF7;
+    --foreground:           #1A1A1A;
+
+    --card:                 #FFFFFF;
+    --card-foreground:      #1A1A1A;
+
+    --popover:              #FFFFFF;
+    --popover-foreground:   #1A1A1A;
+
+    --primary:              oklch(0.879 0.189 91.9);
+    --primary-foreground:   #1A1A1A;
+
+    --secondary:            #F2F2F0;
+    --secondary-foreground: #1A1A1A;
+
+    --muted:                #F2F2F0;
+    --muted-foreground:     #555555;
+
+    --accent:               oklch(0.879 0.189 91.9);
+    --accent-foreground:    #1A1A1A;
+
+    --border:               #E8E8E8;
+    --input:                #E8E8E8;
+
+    --sidebar:              #FFFFFF;
+    --sidebar-foreground:   #1A1A1A;
+    --sidebar-border:       #E8E8E8;
+
+    --bg-primary:    #FFFEF7;
+    --bg-surface:    #FFFFFF;
+    --bg-card:       #FFFFFF;
+    --text-primary:  #1A1A1A;
+    --text-secondary:#555555;
+    --nav-bg:        rgba(255, 254, 247, 0.95);
+
+    /* Admin / worker panel surfaces — light */
+    --panel-bg:      #FFFFFF;
+    --sidebar-bg:    #F5F5F5;
+    --panel-hover:   #F5F5F5;
+  }
+
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  html {
+    @apply font-sans;
+  }
+}
